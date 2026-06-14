@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: storage-sainzlab
+  namespace: default
+spec:
+  type: ExternalName
+  externalName: 192.168.8.189 # GANTI dengan IP LXC MinIO kamu

@@ -1,0 +1,65 @@
+# FILE: wazuh-hybrid.yaml
+# Konfigurasi Wazuh Single-Node untuk Hybrid Cluster K3s
+
+# --- 1. KONFIGURASI INDEXER (DATABASE) ---
+indexer:
+  replicas: 1
+  resources:
+    limits:
+      memory: "4Gi"  # Batas Keras RAM
+      cpu: "2"       # Batas CPU (Opsional, sesuaikan jika perlu)
+    requests:
+      memory: "2Gi"  # Garansi RAM Minimum
+      cpu: "500m"
+  
+  # --- GANTI JADI INI ---
+  env:
+    OPENSEARCH_JAVA_OPTS: "-Xms2g -Xmx2g -Dlog4j2.formatMsgNoLookups=true"
+
+  # Memaksa Pod hanya berjalan di node berlabel 'type=epyc-cloud'
+  nodeSelector:
+    type: epyc-cloud
+
+  # Storage Persistence (Menggunakan default K3s local-path)
+  persistence:
+    enabled: true
+    size: 50Gi  # Sesuaikan kebutuhan log
+
+# --- 2. KONFIGURASI SERVER (MANAGER) ---
+manager:
+  replicas: 1
+  resources:
+    limits:
+      memory: "1.5Gi"
+      cpu: "1"
+    requests:
+      memory: "1Gi"
+      cpu: "200m"
+
+  nodeSelector:
+    type: epyc-cloud
+
+  # Networking: Agar bisa menerima Log dari Agent via IP Tailscale
+  service:
+    type: LoadBalancer 
+    # LoadBalancer di K3s akan otomatis bind ke IP Node (Tailscale)
+    # Port default: 1514 (TCP/UDP), 1515 (TCP), 55000 (API)
+
+# --- 3. KONFIGURASI DASHBOARD (UI) ---
+dashboard:
+  replicas: 1
+  resources:
+    limits:
+      memory: "512Mi"
+      cpu: "500m"
+    requests:
+      memory: "256Mi"
+      cpu: "100m"
+
+  nodeSelector:
+    type: epyc-cloud
+
+  service:
+    type: LoadBalancer
+    port: 443
+    # Ini akan membuka dashboard di https://<IP-TAILSCALE-VPS>

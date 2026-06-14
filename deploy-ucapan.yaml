@@ -1,0 +1,81 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ucapan-2026
+  namespace: default
+  labels:
+    app: ucapan-2026
+spec:
+  replicas: 1
+  revisionHistoryLimit: 1
+  selector:
+    matchLabels:
+      app: ucapan-2026
+  template:
+    metadata:
+      labels:
+        app: ucapan-2026
+    spec:
+      # --- KONFIGURASI NODE (WORKER 2) ---
+      nodeSelector:
+        tipe: dedicated
+      tolerations:
+      - key: "random"
+        operator: "Equal"
+        value: "app"
+        effect: "NoSchedule"
+      # -----------------------------------
+
+      containers:
+      - name: ucapan-2026
+        image: sainzlab/ucapan-2026:v1
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 80
+        
+        # --- RESOURCE LIMIT ---
+        resources:
+          requests:
+            memory: "16Mi"
+            cpu: "10m"
+          limits:
+            memory: "64Mi"
+            cpu: "100m"
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ucapan-2026-service
+  namespace: default
+spec:
+  type: ClusterIP  # Menggunakan IP internal (aman dari konflik port host)
+  selector:
+    app: ucapan-2026
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 80
+
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ucapan-2026-ingress
+  namespace: default
+  annotations:
+    kubernetes.io/ingress.class: traefik
+spec:
+  rules:
+  # GANTI "ucapan.local" dengan domain kamu.
+  # Jika tidak punya domain, bisa hapus baris 'host' agar bisa diakses via IP Node mana saja.
+  - host: ucapan.k3s.sainzlab
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: ucapan-2026-service
+            port:
+              number: 80

@@ -1,0 +1,27 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: script-ray-job
+data:
+  # Ini adalah script python Anda (bisa dicopy-paste isinya)
+  my_task.py: |
+    import ray
+    import time
+    import socket
+
+    # Init (Tidak perlu argumen karena disubmit via Job API)
+    ray.init()
+
+    @ray.remote
+    def siapa_saya(i):
+        time.sleep(1)
+        host = socket.gethostname()
+        return f"Tugas {i} selesai oleh worker di pod: {host}"
+
+    print("=== MULAI SUBMIT JOB ===")
+    futures = [siapa_saya.remote(x) for x in range(5)]
+    results = ray.get(futures)
+    
+    for res in results:
+        print(res)
+    print("=== JOB SELESAI ===")

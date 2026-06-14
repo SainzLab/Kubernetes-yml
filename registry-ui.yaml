@@ -1,0 +1,116 @@
+# 1. Definisi Kapasitas Storage (Limit 20GB)
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: registry-pv
+spec:
+  capacity:
+    storage: 20Gi
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  local:
+    path: /mnt/k3s-storage/registry-data
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - worker-2 # <--- SUDAH FIX DI WORKER-2
+---
+# 2. Klaim Storage (Mengklaim 20GB dari PV di atas)
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: registry-pvc
+spec:
+  storageClassName: ""
+  volumeName: registry-pv
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 20Gi
+---
+# 3. Deployment (2 Container dalam 1 Pod)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: local-registry-deployment
+  labels:
+    app: local-registry
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: local-registry
+  template:
+    metadata:
+      labels:
+        app: local-registry
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: worker-2 # <--- SUDAH FIX DI WORKER-2 JUGA
+      containers:
+        # Container Pertama: Backend Registry
+        - name: registry-backend
+          image: registry:2
+          ports:
+            - containerPort: 5000
+          env:
+            - name: REGISTRY_STORAGE_DELETE_ENABLED
+              value: "true"
+            - name: REGISTRY_HTTP_HEADERS_Access-Control-Allow-Origin
+              value: '["http://10.10.0.10:8000"]'
+            - name: REGISTRY_HTTP_HEADERS_Access-Control-Allow-Methods
+              value: '["HEAD", "GET", "OPTIONS", "DELETE"]'
+            - name: REGISTRY_HTTP_HEADERS_Access-Control-Allow-Headers
+              value: '["Authorization", "Accept", "Cache-Control"]'
+            - name: REGISTRY_HTTP_HEADERS_Access-Control-Max-Age
+              value: '[1728000]'
+            - name: REGISTRY_HTTP_HEADERS_Access-Control-Allow-Credentials
+              value: '[true]'
+            - name: REGISTRY_HTTP_HEADERS_Access-Control-Expose-Headers
+              value: '["Docker-Content-Digest"]'
+          volumeMounts:
+            - name: registry-storage
+              mountPath: /var/lib/registry
+
+        # Container Kedua: Frontend UI
+        - name: registry-ui
+          image: joxit/docker-registry-ui:main
+          ports:
+            - containerPort: 80
+          env:
+            - name: REGISTRY_URL
+              value: "http://10.10.0.10:5000"
+            - name: DELETE_IMAGES
+              value: "true"
+            - name: REGISTRY_TITLE
+              value: "SainzLab Local Registry"
+      volumes:
+        - name: registry-storage
+          persistentVolumeClaim:
+            claimName: registry-pvc
+---
+# 4. Service (Mengekspos API 5000 dan UI 8000)
+apiVersion: v1
+kind: Service
+metadata:
+  name: local-registry-svc
+spec:
+  type: LoadBalancer
+  selector:
+    app: local-registry
+  ports:
+    - name: api-port
+      protocol: TCP
+      port: 5000
+      targetPort: 5000
+    - name: ui-port
+      protocol: TCP
+      port: 8000
+      targetPort: 80

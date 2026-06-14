@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis-insight-deployment
+  labels:
+    app: redis-insight
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: redis-insight
+  template:
+    metadata:
+      labels:
+        app: redis-insight
+    spec:
+      # INI KUNCI 1: Memaku Pod agar HANYA hidup di worker-2
+      nodeSelector:
+        kubernetes.io/hostname: worker-2
+      containers:
+        - name: redis-insight
+          image: redis/redisinsight:latest # Versi terbaru (Port 5540)
+          ports:
+            - containerPort: 5540
+          volumeMounts:
+            - name: redis-storage
+              # Path di dalam container tempat RedisInsight menyimpan datanya
+              mountPath: /data 
+      volumes:
+        - name: redis-storage
+          # INI KUNCI 2: Menggunakan disk 32GB baru Anda
+          hostPath:
+            path: /mnt/k3s-storage/redis-insight-data
+            type: DirectoryOrCreate
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis-insight-svc
+spec:
+  selector:
+    app: redis-insight
+  ports:
+    - protocol: TCP
+      port: 5540
+      targetPort: 5540
+  # Ganti jadi NodePort kalau mau diakses langsung via IP Worker tanpa Ingress
+  type: LoadBalancer

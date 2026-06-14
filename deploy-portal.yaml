@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: portal-ai
+  labels:
+    app: portal-ai
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: portal-ai
+  template:
+    metadata:
+      labels:
+        app: portal-ai
+    spec:
+      containers:
+      - name: portal-container
+        image: sainzlab/portal-ai:v1-fix  # <-- Sesuaikan nama image & tag
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 3000       # <-- Aplikasi jalan di port 3000
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: portal-ai-service
+spec:
+  selector:
+    app: portal-ai
+  type: LoadBalancer                # <-- Agar dapat IP
+  ports:
+    - protocol: TCP
+      port: 8085                    # <-- Akses Browser (IP:8085)
+      targetPort: 3000              # <-- Masuk ke Container port 3000

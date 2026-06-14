@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: minigame-vue
+  labels:
+    app: minigame-vue
+spec:
+  replicas: 2               # Kita pasang 2 node biar lancar
+  selector:
+    matchLabels:
+      app: minigame-vue
+  template:
+    metadata:
+      labels:
+        app: minigame-vue
+    spec:
+      containers:
+      - name: minigame-container
+        image: sainzlab/minigame-vue:v1   # <--- Image Minigame
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 80               # <--- Port Nginx (Internal)
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: minigame-service
+spec:
+  selector:
+    app: minigame-vue
+  type: LoadBalancer        # <--- Agar dapat IP Eksternal
+  ports:
+    - protocol: TCP
+      port: 8086            # <--- Port Akses Browser (BEDA DARI YANG LAIN)
+      targetPort: 80        # <--- Port Container

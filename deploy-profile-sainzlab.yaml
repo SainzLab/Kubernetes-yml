@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: profile-sainzlab
+  labels:
+    app: profile-sainzlab
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: profile-sainzlab
+  template:
+    metadata:
+      labels:
+        app: profile-sainzlab
+    spec:
+      # --- INI KUNCINYA (PINNING) ---
+      nodeSelector:
+        kubernetes.io/hostname: debian
+      # ------------------------------
+      containers:
+      - name: profile-container
+        image: sainzlab/profile-sainzlab:v1
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: profile-sainzlab-service
+spec:
+  selector:
+    app: profile-sainzlab
+  type: LoadBalancer
+  ports:
+    - protocol: TCP
+      port: 8088           # <-- Akses Browser lewat port ini
+      targetPort: 80

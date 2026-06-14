@@ -1,0 +1,33 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ray-job-forever
+spec:
+  restartPolicy: Never
+  
+  # Tetap di node worker srv1284789
+  nodeSelector:
+    kubernetes.io/hostname: srv1284789
+
+  containers:
+  - name: ray-client
+    image: rayproject/ray:2.9.0
+    volumeMounts:
+    - name: script-volume
+      mountPath: /app
+    
+    command: ["/bin/bash", "-c"]
+    args:
+      - |
+        echo "=== MENGIRIM JOB ==="
+        # Kirim job seperti biasa
+        ray job submit --address="http://ray-learning-cluster-head-svc:8265" --working-dir="/app" -- python my_task.py
+        
+        # --- RAHASIANYA DISINI ---
+        echo "=== JOB SELESAI TAPI SAYA DISURUH NUNGGU ==="
+        sleep infinity
+  
+  volumes:
+  - name: script-volume
+    configMap:
+      name: script-ray-job

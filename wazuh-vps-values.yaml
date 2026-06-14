@@ -1,0 +1,48 @@
+# Global Node Selector untuk memaksa semua Pod ke VPS
+global:
+  nodeSelector:
+    type: epyc-cloud
+
+indexer:
+  replicas: 1
+  resources:
+    requests:
+      memory: "3Gi"
+      cpu: "500m"
+    limits:
+      memory: "4Gi" # Limit RAM sesuai permintaan Anda
+      cpu: "1000m"
+  # Konfigurasi Heap Java (50% dari Limit RAM)
+  opensearchJavaOpts: "-Xms2g -Xmx2g"
+  persistence:
+    size: 20Gi
+    storageClass: local-path # Menggunakan storage default K3s di VPS
+
+manager:
+  replicas: 1
+  resources:
+    requests:
+      memory: "1Gi"
+    limits:
+      memory: "1.5Gi" # Limit RAM sesuai permintaan Anda
+  service:
+    type: NodePort
+    # Port untuk komunikasi Agent melalui Tailscale
+    ports:
+      - name: agent-info
+        port: 1515
+        nodePort: 30005
+        protocol: TCP
+      - name: agent-auth
+        port: 1514
+        nodePort: 30006
+        protocol: TCP
+
+dashboard:
+  replicas: 1
+  resources:
+    limits:
+      memory: "512Mi" # Limit RAM sesuai permintaan Anda
+  service:
+    type: NodePort
+    nodePort: 30007 # Akses Dashboard melalui port ini

@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sainzcloud-ui
+  namespace: default
+  labels:
+    app: sainzcloud-ui
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sainzcloud-ui
+  template:
+    metadata:
+      labels:
+        app: sainzcloud-ui
+    spec:
+      # KUNCI KE WORKER-2
+      nodeSelector:
+        kubernetes.io/hostname: worker-2
+      
+      containers:
+        - name: sainzcloud-ui
+          image: sainzlab/sainzcloud-ui:v1
+          imagePullPolicy: Always
+          ports:
+            # KONFIGURASI PORT 8094
+            - name: http
+              containerPort: 80    # Port asli aplikasi di dalam container (biasanya 80 untuk web/nginx)
+              hostPort: 8094       # Port yang dibuka di Worker-2 agar bisa diakses dari luar
+              protocol: TCP
+---
+# Service tetap dibuat untuk komunikasi internal (opsional tapi recommended)
+apiVersion: v1
+kind: Service
+metadata:
+  name: sainzcloud-ui-service
+  namespace: default
+spec:
+  type: ClusterIP
+  selector:
+    app: sainzcloud-ui
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 80

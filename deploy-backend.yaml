@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sainz-backend
+  labels:
+    app: sainz-backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sainz-backend
+  template:
+    metadata:
+      labels:
+        app: sainz-backend
+    spec:
+      nodeSelector:
+        tipe: apps
+      containers:
+      - name: backend-container
+        image: sainzlab/sainz-backend:v4   # <--- Image Anda
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 80
+        envFrom:
+        - secretRef:
+            name: backend-env              # <--- Ambil .env tadi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sainz-backend-service
+spec:
+  selector:
+    app: sainz-backend
+  type: LoadBalancer
+  ports:
+    - protocol: TCP
+      port: 8090        # <--- Akses via Port ini
+      targetPort: 80

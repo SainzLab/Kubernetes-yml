@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vue-app-v2
+  labels:
+    app: vue-app-v2
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: vue-app-v2
+  template:
+    metadata:
+      labels:
+        app: vue-app-v2
+    spec:
+      containers:
+      - name: vue-container
+        image: sainzlab/vue-app:v2  # <--- Menggunakan versi v2
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 80         # <--- Nginx default port
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vue-service-final
+spec:
+  selector:
+    app: vue-app-v2
+  type: LoadBalancer                # <--- Agar dapat IP
+  ports:
+    - protocol: TCP
+      port: 8084                    # <--- Buka di Browser pakai port ini
+      targetPort: 80                # <--- Masuk ke Nginx port ini

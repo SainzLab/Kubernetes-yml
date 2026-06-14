@@ -1,0 +1,63 @@
+apiVersion: ray.io/v1
+kind: RayCluster
+metadata:
+  name: ray-learning-single-node
+spec:
+  # 1. Konfigurasi HEAD NODE
+  headGroupSpec:
+    serviceType: ClusterIP
+    rayStartParams:
+      dashboard-host: '0.0.0.0'
+    template:
+      spec:
+        # --- PAKSA HEAD KE NODE INI ---
+        nodeSelector:
+          kubernetes.io/hostname: srv1284789
+        # ------------------------------
+        containers:
+        - name: ray-head
+          image: rayproject/ray:2.9.0
+          resources:
+            limits:
+              cpu: "1"
+              memory: "2Gi"
+            requests:
+              # Request kecil agar muat bareng worker
+              cpu: "500m" 
+              memory: "1Gi"
+          ports:
+          - containerPort: 6379
+            name: gcs-server
+          - containerPort: 8265
+            name: dashboard
+          - containerPort: 10001
+            name: client
+
+  # 2. Konfigurasi WORKER NODE
+  workerGroupSpecs:
+  - replicas: 1
+    minReplicas: 1
+    maxReplicas: 1
+    groupName: small-group
+    rayStartParams: {}
+    template:
+      spec:
+        # --- PAKSA WORKER KE NODE YANG SAMA ---
+        nodeSelector:
+          kubernetes.io/hostname: srv1284789
+        # --------------------------------------
+        containers:
+        - name: ray-worker
+          image: rayproject/ray:2.9.0
+          lifecycle:
+            preStop:
+              exec:
+                command: ["/bin/sh","-c","ray stop"]
+          resources:
+            limits:
+              cpu: "1"
+              memory: "2Gi"
+            requests:
+              # Request kecil agar muat bareng head
+              cpu: "500m"
+              memory: "1Gi"

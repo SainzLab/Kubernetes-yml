@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: technitium-dns
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: technitium-dns
+  template:
+    metadata:
+      labels:
+        app: technitium-dns
+    spec:
+      nodeSelector:
+        # Menjaga agar DNS hanya berjalan di VPS Worker
+        kubernetes.io/hostname: srv1284789 
+      containers:
+      - name: technitium
+        image: technitium/dns-server:latest
+        ports:
+        - containerPort: 53
+          hostPort: 53     # Membuka port DNS UDP langsung di IP VPS
+          protocol: UDP
+        - containerPort: 53
+          hostPort: 53     # Membuka port DNS TCP langsung di IP VPS
+          protocol: TCP
+        - containerPort: 5380
+          protocol: TCP
+        volumeMounts:
+        - name: dns-data
+          mountPath: /etc/dns
+      volumes:
+      - name: dns-data
+        hostPath:
+          path: /tmp/technitium-data-baru
+          type: DirectoryOrCreate
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: technitium-service
+spec:
+  selector:
+    app: technitium-dns
+  type: NodePort
+  ports:
+    - name: web-gui
+      protocol: TCP
+      port: 5380
+      targetPort: 5380
+      nodePort: 30053     # Port untuk akses Dashboard Web

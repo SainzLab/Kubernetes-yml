@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vue-app
+  labels:
+    app: vue-app
+spec:
+  replicas: 2  # Menjalankan 2 copy (bisa tersebar di 2 node)
+  selector:
+    matchLabels:
+      app: vue-app
+  template:
+    metadata:
+      labels:
+        app: vue-app
+    spec:
+      containers:
+      - name: vue-container
+        image: sainzlab/vue-app:v1  # <-- Image yang baru saja Anda push
+        imagePullPolicy: Always     # Memastikan K3s selalu cek versi terbaru
+        ports:
+        - containerPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vue-service
+spec:
+  selector:
+    app: vue-app
+  ports:
+    - protocol: TCP
+      port: 8083
+      targetPort: 80
+  type: LoadBalancer
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: vue-ingress
+spec:
+  rules:
+  - host: vue.local  # Domain lokal untuk testing
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: vue-service
+            port:
+              number: 80

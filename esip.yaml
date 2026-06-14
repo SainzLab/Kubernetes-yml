@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: esip-deployment
+  labels:
+    app: esip
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: esip
+  template:
+    metadata:
+      labels:
+        app: esip
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: worker-2
+      containers:
+      - name: esip
+        image: sainzlab/esip:v3
+        ports:
+        - containerPort: 80
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: esip-service
+  annotations:
+    servicelb.k3s.cattle.io/nodeselector: "kubernetes.io/hostname=worker-2"
+spec:
+  type: LoadBalancer
+  selector:
+    app: esip
+  ports:
+    - port: 8099
+      targetPort: 80

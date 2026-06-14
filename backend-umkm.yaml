@@ -1,0 +1,57 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend-umkm
+  labels:
+    app: backend-umkm
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: backend-umkm
+  template:
+    metadata:
+      labels:
+        app: backend-umkm
+    spec:
+      containers:
+      - name: backend-umkm
+        image: sainzlab/backend-umkm:v1
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 80
+        envFrom:
+        - secretRef:
+            name: backend-umkm-secret
+
+        # PERBAIKAN 1: volumeMounts masuk ke dalam container (sejajar dengan envFrom)
+        volumeMounts:
+        - name: php-config-volume
+          mountPath: /usr/local/etc/php/conf.d/uploads.ini
+          subPath: uploads.ini
+
+        resources:
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+
+      # PERBAIKAN 2: volumes sejajar dengan containers
+      volumes:
+      - name: php-config-volume
+        configMap:
+          name: php-upload-config
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-umkm-service
+spec:
+  # PERBAIKAN 3: Menambahkan type LoadBalancer agar IP-nya muncul
+  type: LoadBalancer
+  selector:
+    app: backend-umkm
+  ports:
+    - protocol: TCP
+      port: 8090
+      targetPort: 80

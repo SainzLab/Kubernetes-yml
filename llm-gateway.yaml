@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: llm-gateway-deployment
+  labels:
+    app: llm-gateway
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: llm-gateway
+  template:
+    metadata:
+      labels:
+        app: llm-gateway
+    spec:
+      # Memaku Pod HANYA di worker-2
+      nodeSelector:
+        kubernetes.io/hostname: worker-2
+      containers:
+        - name: llm-gateway
+          # Menggunakan image dan tag v1 dari Local Registry Mas Fazli
+          image: 10.10.0.28:5000/llm-gateway-app:v1 
+          ports:
+            - containerPort: 3000 # <--- Pastikan port aplikasi internalnya benar 3000
+          volumeMounts:
+            - name: llm-storage
+              mountPath: /app/data # <--- Pastikan folder data di dalam containernya benar
+      volumes:
+        - name: llm-storage
+          hostPath:
+            path: /mnt/k3s-storage/llm-gateway-data
+            type: DirectoryOrCreate
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: llm-gateway-svc
+spec:
+  selector:
+    app: llm-gateway
+  ports:
+    - protocol: TCP
+      port: 8080       # Port yang nanti diketik di browser
+      targetPort: 3000 # Harus sama dengan containerPort di atas
+  type: LoadBalancer

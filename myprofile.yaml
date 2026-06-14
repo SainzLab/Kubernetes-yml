@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: myprofile-deployment
+  labels:
+    app: myprofile
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: myprofile
+  template:
+    metadata:
+      labels:
+        app: myprofile
+    spec:
+      # Memaksa Pod Aplikasi berjalan di node 'worker-2'
+      nodeSelector:
+        kubernetes.io/hostname: worker-2
+      containers:
+      - name: myprofile
+        image: sainzlab/myprofile:v1
+        ports:
+        - containerPort: 80
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: myprofile-service
+  annotations:
+    # Memaksa Pod LoadBalancer (svclb) berjalan di node 'worker-2'
+    servicelb.k3s.cattle.io/nodeselector: "kubernetes.io/hostname=worker-2"
+spec:
+  type: LoadBalancer
+  selector:
+    app: myprofile
+  ports:
+    - port: 8096
+      targetPort: 80
